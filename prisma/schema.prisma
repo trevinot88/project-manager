@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum ProjectStatus {
+  ACTIVE
+  COMPLETED
+  ON_HOLD
+  CANCELLED
+}
+
+enum AuditAction {
+  CREATED
+  UPDATED
+  DELETED
+  STAGE_COMPLETED
+  STAGE_REOPENED
+  PAYMENT_ADDED
+  PAYMENT_DELETED
+}
+
+enum AuditEntity {
+  PROJECT
+  CLIENT
+  PAYMENT
+  STAGE
+  USER
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assignedProjects Project[]  @relation("AssignedTo")
+  stagesCompleted  Stage[]    @relation("CompletedBy")
+  payments         Payment[]  @relation("CreatedBy")
+  auditLogs        AuditLog[] @relation("AuditUser")
+
+  @@map("users")
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  company   String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projects Project[]
+
+  @@map("clients")
+}
+
+model Project {
+  id           String        @id @default(cuid())
+  name         String
+  clientId     String
+  assignedToId String?
+  budget       Decimal       @default(0) @db.Decimal(12, 2)
+  deadline     DateTime?
+  status       ProjectStatus @default(ACTIVE)
+  notes        String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  client     Client    @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  assignedTo User?     @relation("AssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  stages     Stage[]
+  payments   Payment[]
+  auditLogs  AuditLog[] @relation("AuditProject")
+
+  @@map("projects")
+}
+
+model Stage {
+  id            String    @id @default(cuid())
+  projectId     String
+  name          String
+  order         Int
+  completed     Boolean   @default(false)
+  completedAt   DateTime?
+  completedById String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  completedBy User?   @relation("CompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+
+  @@map("stages")
+}
+
+model Payment {
+  id          String   @id @default(cuid())
+  projectId   String
+  amount      Decimal  @db.Decimal(12, 2)
+  date        DateTime
+  method      String?
+  reference   String?
+  notes       String?
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User?   @relation("CreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@map("payments")
+}
+
+model AuditLog {
+  id        String      @id @default(cuid())
+  userId    String?
+  action    AuditAction
+  entity    AuditEntity
+  entityId  String
+  projectId String?
+  changes   Json?
+  message   String?
+  createdAt DateTime    @default(now())
+
+  user    User?    @relation("AuditUser", fields: [userId], references: [id], onDelete: SetNull)
+  project Project? @relation("AuditProject", fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@map("audit_logs")
+}
