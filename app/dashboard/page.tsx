@@ -1,5 +1,7 @@
 "use client";
 
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { formatCurrency, formatDateTime, getAuditActionLabel, getAuditEntityLabel, timeAgo } from "@/lib/utils";
 import { BudgetVsPaidChart, StatusPieChart, MonthlyPaymentsChart } from "@/components/dashboard/Charts";
@@ -65,15 +67,22 @@ function KPICard({
 }
 
 export default function DashboardPage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (status === "loading") return;
+    if (session?.user?.role !== "ADMIN") {
+      router.replace("/dashboard/oficina");
+      return;
+    }
     fetch("/api/dashboard/stats")
       .then((r) => r.json())
       .then((d) => { setData(d); setLoading(false); })
       .catch(() => setLoading(false));
-  }, []);
+  }, [session, status, router]);
 
   if (loading) {
     return (

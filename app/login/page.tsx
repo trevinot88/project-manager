@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, type LoginInput } from "@/lib/validations";
-import { FolderKanban, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -39,10 +39,8 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">
-          <div className="w-12 h-12 rounded-2xl bg-[var(--primary)] flex items-center justify-center mb-4 shadow-lg shadow-blue-500/20">
-            <FolderKanban className="w-6 h-6 text-white" />
-          </div>
-          <h1 className="text-xl font-bold text-[var(--foreground)]">Project Manager</h1>
+          <img src="/strata-logo.png" alt="Strata" className="w-12 h-12 rounded-2xl object-cover mb-4 shadow-lg shadow-blue-500/20" />
+          <h1 className="text-xl font-bold text-[var(--foreground)]">Strata</h1>
           <p className="text-sm text-[var(--muted-foreground)] mt-1">Inicia sesión en tu cuenta</p>
         </div>
 

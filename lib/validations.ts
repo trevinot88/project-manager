@@ -51,8 +51,17 @@ export const paymentSchema = z.object({
   notes: z.string().max(1000).optional().or(z.literal("")),
 });
 
+export const taskSchema = z.object({
+  title: z.string().min(1, "Título requerido").max(300),
+  recurrence: z.enum(["ONCE", "WEEKLY", "MONTHLY"]).default("ONCE"),
+  recurrenceDay: z.coerce.number().int().min(0).max(31).optional().nullable(),
+  projectId: z.string().optional().or(z.literal("")),
+  assignedToId: z.string().optional(),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type ClientInput = z.infer<typeof clientSchema>;
 export type ProjectInput = z.infer<typeof projectSchema>;
 export type PaymentInput = z.infer<typeof paymentSchema>;
+export type TaskInput = z.infer<typeof taskSchema>;

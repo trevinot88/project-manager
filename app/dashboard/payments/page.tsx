@@ -20,18 +20,30 @@ interface Payment {
   createdBy: { id: string; name: string } | null;
 }
 
+interface ClientOption {
+  id: string;
+  name: string;
+}
+
 export default function PaymentsPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [clients, setClients] = useState<ClientOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [totalAmount, setTotalAmount] = useState(0);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [clientId, setClientId] = useState("");
+
+  useEffect(() => {
+    fetch("/api/clients").then((r) => r.json()).then((data) => setClients(Array.isArray(data) ? data : [])).catch(() => {});
+  }, []);
 
   const fetchPayments = useCallback(async () => {
     setLoading(true);
     const params = new URLSearchParams();
     if (from) params.set("from", from);
     if (to) params.set("to", to);
+    if (clientId) params.set("clientId", clientId);
     const res = await fetch(`/api/payments?${params}`);
     if (res.ok) {
       const data = await res.json();
@@ -39,7 +51,7 @@ export default function PaymentsPage() {
       setTotalAmount(data.totalAmount);
     }
     setLoading(false);
-  }, [from, to]);
+  }, [from, to, clientId]);
 
   useEffect(() => { fetchPayments(); }, [fetchPayments]);
 
@@ -66,6 +78,16 @@ export default function PaymentsPage() {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
+        <select
+          value={clientId}
+          onChange={(e) => setClientId(e.target.value)}
+          className={inputClass}
+        >
+          <option value="">Todos los clientes</option>
+          {clients.map((c) => (
+            <option key={c.id} value={c.id}>{c.name}</option>
+          ))}
+        </select>
         <div className="flex items-center gap-2 text-sm text-[var(--muted-foreground)]">
           <span>Desde</span>
           <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={inputClass} />
@@ -74,9 +96,9 @@ export default function PaymentsPage() {
           <span>Hasta</span>
           <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={inputClass} />
         </div>
-        {(from || to) && (
+        {(from || to || clientId) && (
           <button
-            onClick={() => { setFrom(""); setTo(""); }}
+            onClick={() => { setFrom(""); setTo(""); setClientId(""); }}
             className="text-xs text-[var(--primary)] hover:underline"
           >
             Limpiar filtros

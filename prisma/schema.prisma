@@ -34,6 +34,13 @@ enum AuditEntity {
   PAYMENT
   STAGE
   USER
+  TASK
+}
+
+enum RecurrenceType {
+  ONCE
+  WEEKLY
+  MONTHLY
 }
 
 model User {
@@ -49,6 +56,8 @@ model User {
   stagesCompleted  Stage[]    @relation("CompletedBy")
   payments         Payment[]  @relation("CreatedBy")
   auditLogs        AuditLog[] @relation("AuditUser")
+  assignedTasks    Task[]     @relation("TaskAssignee")
+  createdTasks     Task[]     @relation("TaskCreator")
 
   @@map("users")
 }
@@ -85,6 +94,7 @@ model Project {
   stages     Stage[]
   payments   Payment[]
   auditLogs  AuditLog[] @relation("AuditProject")
+  tasks      Task[]
 
   @@map("projects")
 }
@@ -139,4 +149,24 @@ model AuditLog {
   project Project? @relation("AuditProject", fields: [projectId], references: [id], onDelete: SetNull)
 
   @@map("audit_logs")
+}
+
+model Task {
+  id            String         @id @default(cuid())
+  title         String
+  completed     Boolean        @default(false)
+  completedAt   DateTime?
+  recurrence    RecurrenceType @default(ONCE)
+  recurrenceDay Int?
+  projectId     String?
+  assignedToId  String
+  createdById   String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  project    Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignedTo User     @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: Cascade)
+  createdBy  User     @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@map("tasks")
 }

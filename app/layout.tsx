@@ -9,7 +9,7 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "ProTrack — Gestión de Proyectos",
+  title: "Strata — Gestión de Proyectos",
   description: "Gestión de proyectos moderna, rápida y confiable.",
 };
 

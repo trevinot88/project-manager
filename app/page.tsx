@@ -46,10 +46,8 @@ export default async function Home() {
       <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-100">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
-              <BarChart3 className="w-4 h-4 text-white" />
-            </div>
-            <span className="font-bold text-lg tracking-tight">ProTrack</span>
+            <img src="/strata-logo.png" alt="Strata" className="w-8 h-8 rounded-lg object-cover" />
+            <span className="font-bold text-lg tracking-tight">Strata</span>
           </div>
           <div className="flex items-center gap-3">
             <Link href="/login" className="text-sm bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 transition-colors font-medium">
@@ -70,7 +68,7 @@ export default async function Home() {
           <span className="text-blue-600">Cobra a tiempo.</span>
         </h1>
         <p className="mt-6 text-xl text-gray-500 max-w-2xl mx-auto leading-relaxed">
-          Deja las hojas de cálculo. ProTrack centraliza el seguimiento de proyectos, etapas, pagos y tu equipo — todo en un solo lugar.
+          Deja las hojas de cálculo. Strata centraliza el seguimiento de proyectos, etapas, pagos y tu equipo — todo en un solo lugar.
         </p>
         <div className="mt-10 flex justify-center">
           <Link href="/login" className="bg-blue-600 text-white px-8 py-3.5 rounded-2xl text-base font-semibold hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200">
@@ -180,7 +178,7 @@ export default async function Home() {
             Tu equipo, tus proyectos, bajo control
           </h2>
           <p className="mt-4 text-blue-100 text-lg max-w-xl mx-auto">
-            ProTrack es la herramienta interna que centraliza la operación de tu empresa.
+            Strata es la herramienta interna que centraliza la operación de tu empresa.
           </p>
           <div className="mt-10">
             <Link href="/login" className="bg-white text-blue-600 px-8 py-3.5 rounded-2xl text-base font-semibold hover:bg-blue-50 transition-colors">
@@ -194,12 +192,10 @@ export default async function Home() {
       <footer className="border-t border-gray-100 py-8">
         <div className="max-w-6xl mx-auto px-6 flex items-center justify-between text-sm text-gray-400">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md bg-blue-600 flex items-center justify-center">
-              <BarChart3 className="w-3 h-3 text-white" />
-            </div>
-            <span className="font-semibold text-gray-600">ProTrack</span>
+            <img src="/strata-logo.png" alt="Strata" className="w-6 h-6 rounded-md object-cover" />
+            <span className="font-semibold text-gray-600">Strata</span>
           </div>
-          <p>© {new Date().getFullYear()} ProTrack. Todos los derechos reservados.</p>
+          <p>© {new Date().getFullYear()} Strata. Todos los derechos reservados.</p>
         </div>
       </footer>
     </div>
