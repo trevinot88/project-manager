@@ -53,19 +53,38 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
 
   const { stages, assignedToId, deadline, ...rest } = parsed.data;
 
-  const updated = await prisma.project.update({
-    where: { id },
-    data: {
-      ...rest,
-      assignedToId: assignedToId || null,
-      deadline: deadline ? new Date(deadline) : null,
-    },
-    include: {
-      client: true,
-      assignedTo: { select: { id: true, name: true } },
-      stages: { orderBy: { order: "asc" } },
-    },
+  const updated = await prisma.$transaction(async (tx) => {
+    const project = await tx.project.update({
+      where: { id },
+      data: {
+        ...rest,
+        assignedToId: assignedToId || null,
+        deadline: deadline ? new Date(deadline) : null,
+      },
+    });
+
+    if (stages !== undefined) {
+      await tx.stage.deleteMany({ where: { projectId: id } });
+      if (stages.length > 0) {
+        await tx.stage.createMany({
+          data: stages
+            .filter((s) => s.name.trim())
+            .map((s, i) => ({ name: s.name.trim(), order: i, projectId: id })),
+        });
+      }
+    }
+
+    return tx.project.findUnique({
+      where: { id: project.id },
+      include: {
+        client: true,
+        assignedTo: { select: { id: true, name: true } },
+        stages: { orderBy: { order: "asc" } },
+      },
+    });
   });
+
+  if (!updated) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const changes = buildChanges(
     {

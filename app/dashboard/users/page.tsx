@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { Shield, User } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { Shield, User, Lock, UserPlus } from "lucide-react";
+import Link from "next/link";
 
 interface AppUser {
   id: string;
@@ -13,9 +15,12 @@ interface AppUser {
 }
 
 export default function UsersPage() {
+  const { data: session, status } = useSession();
   const [users, setUsers] = useState<AppUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  const isAdmin = session?.user?.role === "ADMIN";
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -27,7 +32,21 @@ export default function UsersPage() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { fetchUsers(); }, [fetchUsers]);
+  useEffect(() => { if (isAdmin) fetchUsers(); }, [fetchUsers, isAdmin]);
+
+  if (status === "loading") return null;
+
+  if (!isAdmin) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 gap-4 text-center">
+        <div className="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center">
+          <Lock className="w-7 h-7 text-red-500" />
+        </div>
+        <p className="text-lg font-semibold text-[var(--foreground)]">Acceso restringido</p>
+        <p className="text-sm text-[var(--muted-foreground)] max-w-xs">Solo los administradores pueden gestionar usuarios.</p>
+      </div>
+    );
+  }
 
   const toggleRole = async (user: AppUser) => {
     const newRole = user.role === "ADMIN" ? "USER" : "ADMIN";
@@ -48,9 +67,18 @@ export default function UsersPage() {
 
   return (
     <div className="space-y-5 max-w-3xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold text-[var(--foreground)]">Usuarios</h1>
-        <p className="text-sm text-[var(--muted-foreground)] mt-0.5">{users.length} usuario{users.length !== 1 ? "s" : ""} registrado{users.length !== 1 ? "s" : ""}</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-[var(--foreground)]">Usuarios</h1>
+          <p className="text-sm text-[var(--muted-foreground)] mt-0.5">{users.length} usuario{users.length !== 1 ? "s" : ""} registrado{users.length !== 1 ? "s" : ""}</p>
+        </div>
+        <Link
+          href="/register"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--primary)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
+        >
+          <UserPlus className="w-4 h-4" />
+          Nuevo usuario
+        </Link>
       </div>
 
       {loading ? (

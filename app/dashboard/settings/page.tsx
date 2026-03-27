@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { User, Lock, Loader2, CheckCircle } from "lucide-react";
 
 export default function SettingsPage() {
   const { data: session, update } = useSession();
-  const [nameValue, setNameValue] = useState(session?.user?.name ?? "");
+  const [nameValue, setNameValue] = useState("");
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (session?.user?.name) setNameValue(session.user.name);
+  }, [session?.user?.name]);
   const [saved, setSaved] = useState(false);
   const [pwForm, setPwForm] = useState({ current: "", next: "", confirm: "" });
   const [pwError, setPwError] = useState<string | null>(null);

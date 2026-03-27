@@ -98,12 +98,7 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <p className="text-center text-sm text-[var(--muted-foreground)] mt-4">
-          ¿No tienes cuenta?{" "}
-          <Link href="/register" className="text-[var(--primary)] hover:underline font-medium">
-            Regístrate
-          </Link>
-        </p>
+
       </div>
     </div>
   );

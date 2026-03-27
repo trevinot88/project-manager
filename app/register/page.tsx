@@ -1,17 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registerSchema, type RegisterInput } from "@/lib/validations";
-import { FolderKanban, Loader2 } from "lucide-react";
+import { UserPlus, Loader2, Lock, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { signIn } from "next-auth/react";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { data: session, status } = useSession();
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
 
   const {
     register,
@@ -28,6 +30,7 @@ export default function RegisterPage() {
         name: data.name,
         email: data.email,
         password: data.password,
+        confirmPassword: data.confirmPassword,
       }),
     });
 
@@ -37,13 +40,25 @@ export default function RegisterPage() {
       return;
     }
 
-    // Auto login after register
-    await signIn("credentials", {
-      email: data.email,
-      password: data.password,
-      redirect: false,
-    });
-    router.push("/dashboard");
+    setSuccess(true);
+    setTimeout(() => router.push("/dashboard/users"), 1500);
+  }
+
+  if (status === "loading") return null;
+
+  if (!session || session.user.role !== "ADMIN") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--background)] p-4">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center">
+            <Lock className="w-7 h-7 text-red-500" />
+          </div>
+          <p className="text-lg font-semibold text-[var(--foreground)]">Acceso restringido</p>
+          <p className="text-sm text-[var(--muted-foreground)]">Solo los administradores pueden crear nuevos usuarios.</p>
+          <Link href="/dashboard" className="text-sm text-[var(--primary)] hover:underline">Volver al dashboard</Link>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -51,10 +66,10 @@ export default function RegisterPage() {
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center mb-8">
           <div className="w-12 h-12 rounded-2xl bg-[var(--primary)] flex items-center justify-center mb-4 shadow-lg shadow-blue-500/20">
-            <FolderKanban className="w-6 h-6 text-white" />
+            <UserPlus className="w-6 h-6 text-white" />
           </div>
-          <h1 className="text-xl font-bold text-[var(--foreground)]">Project Manager</h1>
-          <p className="text-sm text-[var(--muted-foreground)] mt-1">Crea tu cuenta</p>
+          <h1 className="text-xl font-bold text-[var(--foreground)]">Nuevo usuario</h1>
+          <p className="text-sm text-[var(--muted-foreground)] mt-1">Crea una cuenta para un miembro del equipo</p>
         </div>
 
         <div className="bg-[var(--card)] rounded-2xl border border-[var(--border)] p-6 shadow-sm">
@@ -137,15 +152,19 @@ export default function RegisterPage() {
               {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
               {isSubmitting ? "Creando cuenta..." : "Crear cuenta"}
             </button>
+
+            {success && (
+              <p className="text-sm text-green-600 text-center">Cuenta creada. Redirigiendo...</p>
+            )}
           </form>
         </div>
 
-        <p className="text-center text-sm text-[var(--muted-foreground)] mt-4">
-          ¿Ya tienes cuenta?{" "}
-          <Link href="/login" className="text-[var(--primary)] hover:underline font-medium">
-            Inicia sesión
+        <div className="mt-4 text-center">
+          <Link href="/dashboard/users" className="inline-flex items-center gap-1.5 text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Volver a Usuarios
           </Link>
-        </p>
+        </div>
       </div>
     </div>
   );

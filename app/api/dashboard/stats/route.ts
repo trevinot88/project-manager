@@ -5,16 +5,22 @@ import { prisma } from "@/lib/prisma";
 export async function GET() {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  const isAdmin = session.user.role === "ADMIN";
+  const userId = session.user.id;
+
+  // Scope: admins see all projects, regular users see only their assigned ones
+  const projectWhere = isAdmin ? {} : { assignedToId: userId };
 
   const [totalProjects, activeProjects, completedProjects, onHoldProjects] = await Promise.all([
-    prisma.project.count(),
-    prisma.project.count({ where: { status: "ACTIVE" } }),
-    prisma.project.count({ where: { status: "COMPLETED" } }),
-    prisma.project.count({ where: { status: "ON_HOLD" } }),
+    prisma.project.count({ where: projectWhere }),
+    prisma.project.count({ where: { ...projectWhere, status: "ACTIVE" } }),
+    prisma.project.count({ where: { ...projectWhere, status: "COMPLETED" } }),
+    prisma.project.count({ where: { ...projectWhere, status: "ON_HOLD" } }),
   ]);
 
   const projectsWithFinancials = await prisma.project.findMany({
+    where: projectWhere,
     select: {
       id: true,
       name: true,
@@ -53,7 +59,9 @@ export async function GET() {
   sixMonthsAgo.setDate(1);
 
   const payments = await prisma.payment.findMany({
-    where: { date: { gte: sixMonthsAgo } },
+    where: isAdmin
+      ? { date: { gte: sixMonthsAgo } }
+      : { date: { gte: sixMonthsAgo }, project: { assignedToId: userId } },
     select: { amount: true, date: true },
   });
 
@@ -86,8 +94,9 @@ export async function GET() {
     { name: "Cancelado", value: totalProjects - activeProjects - completedProjects - onHoldProjects, color: "#dc2626" },
   ].filter((s) => s.value > 0);
 
-  // Recent activity
+  // Recent activity (admins see all, users see their own)
   const recentActivity = await prisma.auditLog.findMany({
+    where: isAdmin ? {} : { userId },
     orderBy: { createdAt: "desc" },
     take: 10,
     include: { user: { select: { id: true, name: true } } },

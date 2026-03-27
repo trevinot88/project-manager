@@ -52,11 +52,8 @@ export default async function Home() {
             <span className="font-bold text-lg tracking-tight">ProTrack</span>
           </div>
           <div className="flex items-center gap-3">
-            <Link href="/login" className="text-sm text-gray-500 hover:text-gray-900 transition-colors px-3 py-2">
+            <Link href="/login" className="text-sm bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 transition-colors font-medium">
               Iniciar sesión
-            </Link>
-            <Link href="/register" className="text-sm bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 transition-colors font-medium">
-              Empezar gratis
             </Link>
           </div>
         </div>
@@ -75,11 +72,8 @@ export default async function Home() {
         <p className="mt-6 text-xl text-gray-500 max-w-2xl mx-auto leading-relaxed">
           Deja las hojas de cálculo. ProTrack centraliza el seguimiento de proyectos, etapas, pagos y tu equipo — todo en un solo lugar.
         </p>
-        <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
-          <Link href="/register" className="bg-blue-600 text-white px-8 py-3.5 rounded-2xl text-base font-semibold hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200">
-            Comenzar ahora — es gratis
-          </Link>
-          <Link href="/login" className="bg-gray-50 text-gray-700 px-8 py-3.5 rounded-2xl text-base font-semibold hover:bg-gray-100 transition-colors border border-gray-200">
+        <div className="mt-10 flex justify-center">
+          <Link href="/login" className="bg-blue-600 text-white px-8 py-3.5 rounded-2xl text-base font-semibold hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200">
             Iniciar sesión
           </Link>
         </div>
@@ -183,16 +177,13 @@ export default async function Home() {
       <section className="bg-blue-600 py-20">
         <div className="max-w-3xl mx-auto px-6 text-center">
           <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
-            Empieza a gestionar proyectos hoy
+            Tu equipo, tus proyectos, bajo control
           </h2>
           <p className="mt-4 text-blue-100 text-lg max-w-xl mx-auto">
-            ProTrack es la herramienta que tu equipo necesitaba desde siempre.
+            ProTrack es la herramienta interna que centraliza la operación de tu empresa.
           </p>
-          <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/register" className="bg-white text-blue-600 px-8 py-3.5 rounded-2xl text-base font-semibold hover:bg-blue-50 transition-colors">
-              Crear mi cuenta
-            </Link>
-            <Link href="/login" className="bg-blue-500 text-white px-8 py-3.5 rounded-2xl text-base font-semibold hover:bg-blue-400 transition-colors">
+          <div className="mt-10">
+            <Link href="/login" className="bg-white text-blue-600 px-8 py-3.5 rounded-2xl text-base font-semibold hover:bg-blue-50 transition-colors">
               Iniciar sesión
             </Link>
           </div>

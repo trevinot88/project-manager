@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { useSession } from "next-auth/react";
 import { formatDateTime, getAuditActionLabel, getAuditEntityLabel } from "@/lib/utils";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Lock } from "lucide-react";
 
 interface AuditLog {
   id: string;
@@ -26,6 +27,7 @@ const ACTIONS = ["CREATED", "UPDATED", "DELETED", "STAGE_COMPLETED", "STAGE_REOP
 const ENTITIES = ["PROJECT", "CLIENT", "PAYMENT", "STAGE", "USER"];
 
 export default function AuditPage() {
+  const { data: session, status } = useSession();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [users, setUsers] = useState<FilterUser[]>([]);
   const [loading, setLoading] = useState(true);
@@ -39,6 +41,8 @@ export default function AuditPage() {
   const [filterEntity, setFilterEntity] = useState("");
   const [filterFrom, setFilterFrom] = useState("");
   const [filterTo, setFilterTo] = useState("");
+
+  const isAdmin = session?.user?.role === "ADMIN";
 
   const fetchLogs = useCallback(async () => {
     setLoading(true);
@@ -59,11 +63,25 @@ export default function AuditPage() {
     setLoading(false);
   }, [filterUser, filterAction, filterEntity, filterFrom, filterTo, page]);
 
-  useEffect(() => { fetchLogs(); }, [fetchLogs]);
+  useEffect(() => { if (isAdmin) fetchLogs(); }, [fetchLogs, isAdmin]);
 
   useEffect(() => {
-    fetch("/api/users").then((r) => r.json()).then((d) => setUsers(d.users ?? [])).catch(() => {});
-  }, []);
+    if (isAdmin) fetch("/api/users").then((r) => r.json()).then((d) => setUsers(d.users ?? [])).catch(() => {});
+  }, [isAdmin]);
+
+  if (status === "loading") return null;
+
+  if (!isAdmin) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 gap-4 text-center">
+        <div className="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center">
+          <Lock className="w-7 h-7 text-red-500" />
+        </div>
+        <p className="text-lg font-semibold text-[var(--foreground)]">Acceso restringido</p>
+        <p className="text-sm text-[var(--muted-foreground)] max-w-xs">Solo los administradores pueden ver el historial de auditoría.</p>
+      </div>
+    );
+  }
 
   const selectClass = "px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] text-sm text-[var(--foreground)] outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent transition-all";
   const inputClass = `${selectClass} placeholder:text-[var(--muted-foreground)]`;

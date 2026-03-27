@@ -48,14 +48,14 @@ function KPICard({
   href?: string;
 }) {
   const card = (
-    <div className="bg-[var(--card)] rounded-2xl border border-[var(--border)] p-5 flex items-start gap-4 hover:shadow-md transition-shadow">
+    <div className="bg-[var(--card)] rounded-2xl border border-[var(--border)] p-5 flex items-start gap-3 hover:shadow-md transition-shadow overflow-hidden">
       <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
         <Icon className="w-5 h-5" />
       </div>
-      <div className="min-w-0">
-        <p className="text-sm text-[var(--muted-foreground)]">{label}</p>
-        <p className="text-2xl font-bold text-[var(--foreground)] mt-0.5">{value}</p>
-        {sub && <p className="text-xs text-[var(--muted-foreground)] mt-0.5">{sub}</p>}
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-[var(--muted-foreground)] leading-tight">{label}</p>
+        <p className="text-xl font-bold text-[var(--foreground)] mt-0.5 truncate">{value}</p>
+        {sub && <p className="text-[11px] text-[var(--muted-foreground)] mt-0.5 truncate">{sub}</p>}
       </div>
     </div>
   );
@@ -78,7 +78,7 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="h-28 rounded-2xl bg-[var(--card)] border border-[var(--border)] animate-pulse" />
           ))}
@@ -104,7 +104,7 @@ export default function DashboardPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         <KPICard
           label="Proyectos activos"
           value={String(kpis.activeProjects)}
@@ -115,21 +115,21 @@ export default function DashboardPage() {
         />
         <KPICard
           label="Presupuesto total"
-          value={formatCurrency(kpis.totalBudget)}
+          value={formatCurrency(kpis.totalBudget, false)}
           sub="proyectos activos"
           icon={DollarSign}
           color="bg-violet-50 text-violet-600"
         />
         <KPICard
           label="Total cobrado"
-          value={formatCurrency(kpis.totalPaid)}
+          value={formatCurrency(kpis.totalPaid, false)}
           sub={`${kpis.totalBudget > 0 ? Math.round((kpis.totalPaid / kpis.totalBudget) * 100) : 0}% del presupuesto`}
           icon={TrendingUp}
           color="bg-green-50 text-green-600"
         />
         <KPICard
           label="Por cobrar"
-          value={formatCurrency(kpis.totalPending)}
+          value={formatCurrency(kpis.totalPending, false)}
           sub="pendiente total"
           icon={Clock}
           color="bg-amber-50 text-amber-600"

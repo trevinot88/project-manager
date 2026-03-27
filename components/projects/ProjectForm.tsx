@@ -35,9 +35,8 @@ export function ProjectForm({ defaultValues, onSuccess, onCancel }: ProjectFormP
     handleSubmit,
     control,
     formState: { errors, isSubmitting },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } = useForm<ProjectInput>({
-    resolver: zodResolver(projectSchema) as any,
+    resolver: zodResolver(projectSchema),
     defaultValues: {
       name: defaultValues?.name ?? "",
       clientId: defaultValues?.clientId ?? "",

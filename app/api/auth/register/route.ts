@@ -3,8 +3,13 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { registerSchema } from "@/lib/validations";
 import { logChange } from "@/lib/audit";
+import { auth } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
+  const session = await auth();
+  if (!session?.user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  if (session.user.role !== "ADMIN") return NextResponse.json({ error: "Solo los administradores pueden crear cuentas" }, { status: 403 });
+
   try {
     const body = await req.json();
     const parsed = registerSchema.safeParse(body);
