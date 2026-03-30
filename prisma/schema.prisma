@@ -52,12 +52,13 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  assignedProjects Project[]  @relation("AssignedTo")
-  stagesCompleted  Stage[]    @relation("CompletedBy")
-  payments         Payment[]  @relation("CreatedBy")
-  auditLogs        AuditLog[] @relation("AuditUser")
-  assignedTasks    Task[]     @relation("TaskAssignee")
-  createdTasks     Task[]     @relation("TaskCreator")
+  assignedProjects Project[]      @relation("AssignedTo")
+  stagesCompleted  Stage[]        @relation("CompletedBy")
+  payments         Payment[]      @relation("CreatedBy")
+  auditLogs        AuditLog[]     @relation("AuditUser")
+  assignedTasks    Task[]         @relation("TaskAssignee")
+  createdTasks     Task[]         @relation("TaskCreator")
+  stageComments    StageComment[]
 
   @@map("users")
 }
@@ -110,8 +111,9 @@ model Stage {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  completedBy User?   @relation("CompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+  project     Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  completedBy User?          @relation("CompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+  comments    StageComment[]
 
   @@map("stages")
 }
@@ -169,4 +171,20 @@ model Task {
   createdBy  User     @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Cascade)
 
   @@map("tasks")
+}
+
+model StageComment {
+  id        String   @id @default(cuid())
+  stageId   String
+  userId    String
+  content   String?
+  fileData  String?  @db.Text
+  fileType  String?
+  fileName  String?
+  createdAt DateTime @default(now())
+
+  stage Stage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("stage_comments")
 }

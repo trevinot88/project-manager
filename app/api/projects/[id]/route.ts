@@ -18,7 +18,16 @@ export async function GET(_req: NextRequest, { params }: RouteParams) {
     include: {
       client: true,
       assignedTo: { select: { id: true, name: true, email: true } },
-      stages: { orderBy: { order: "asc" }, include: { completedBy: { select: { id: true, name: true } } } },
+      stages: {
+        orderBy: { order: "asc" },
+        include: {
+          completedBy: { select: { id: true, name: true } },
+          comments: {
+            orderBy: { createdAt: "asc" },
+            include: { user: { select: { id: true, name: true } } },
+          },
+        },
+      },
       payments: { orderBy: { date: "desc" }, include: { createdBy: { select: { id: true, name: true } } } },
       auditLogs: {
         orderBy: { createdAt: "desc" },

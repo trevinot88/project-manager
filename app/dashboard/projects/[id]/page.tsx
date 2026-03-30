@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { StagesBadges, ProgressBar } from "@/components/projects/StagesBadges";
 import { formatCurrency, formatDate, formatDateTime, getProjectStatusLabel, getAuditActionLabel, getAuditEntityLabel, timeAgo } from "@/lib/utils";
-import { ArrowLeft, Plus, Trash2, DollarSign, Clock, User, Calendar, FileText, History } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, DollarSign, User, Calendar, FileText, ChevronDown, ChevronRight, Paperclip, Send, ImageIcon } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +26,15 @@ interface ProjectDetail {
     completedAt?: string | null;
     completedById?: string | null;
     completedBy?: { id: string; name: string } | null;
+    comments: {
+      id: string;
+      content: string | null;
+      fileData: string | null;
+      fileType: string | null;
+      fileName: string | null;
+      createdAt: string;
+      user: { id: string; name: string };
+    }[];
   }[];
   payments: {
     id: string;
@@ -71,6 +80,13 @@ export default function ProjectDetailPage() {
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // Comments state
+  const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
+  const [commentText, setCommentText] = useState<Record<string, string>>({});
+  const [commentFile, setCommentFile] = useState<Record<string, { data: string; type: string; name: string } | null>>({});
+  const [commentSubmitting, setCommentSubmitting] = useState<Record<string, boolean>>({});
+  const [commentError, setCommentError] = useState<Record<string, string | null>>({});
+
   async function fetchProject() {
     const res = await fetch(`/api/projects/${id}`);
     if (res.ok) setProject(await res.json());
@@ -78,6 +94,63 @@ export default function ProjectDetailPage() {
   }
 
   useEffect(() => { fetchProject(); }, [id]);
+
+  function toggleComments(stageId: string) {
+    setExpandedComments((prev) => {
+      const next = new Set(prev);
+      if (next.has(stageId)) next.delete(stageId);
+      else next.add(stageId);
+      return next;
+    });
+  }
+
+  async function handleFileSelect(stageId: string, file: File) {
+    if (file.size > 5 * 1024 * 1024) {
+      setCommentError((p) => ({ ...p, [stageId]: "El archivo supera el límite de 5 MB" }));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const base64 = (e.target?.result as string).split(",")[1];
+      setCommentFile((p) => ({ ...p, [stageId]: { data: base64, type: file.type, name: file.name } }));
+      setCommentError((p) => ({ ...p, [stageId]: null }));
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function handleAddComment(stageId: string) {
+    const text = commentText[stageId]?.trim();
+    const file = commentFile[stageId];
+    if (!text && !file) return;
+
+    setCommentSubmitting((p) => ({ ...p, [stageId]: true }));
+    setCommentError((p) => ({ ...p, [stageId]: null }));
+
+    const body: Record<string, string> = {};
+    if (text) body.content = text;
+    if (file) { body.fileData = file.data; body.fileType = file.type; body.fileName = file.name; }
+
+    const res = await fetch(`/api/projects/${id}/stages/${stageId}/comments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    setCommentSubmitting((p) => ({ ...p, [stageId]: false }));
+    if (res.ok) {
+      setCommentText((p) => ({ ...p, [stageId]: "" }));
+      setCommentFile((p) => ({ ...p, [stageId]: null }));
+      fetchProject();
+    } else {
+      const data = await res.json();
+      setCommentError((p) => ({ ...p, [stageId]: data.error ?? "Error al guardar" }));
+    }
+  }
+
+  async function handleDeleteComment(stageId: string, commentId: string) {
+    await fetch(`/api/projects/${id}/stages/${stageId}/comments?commentId=${commentId}`, { method: "DELETE" });
+    fetchProject();
+  }
 
   async function handleStageToggle(stageId: string, completed: boolean) {
     await fetch(`/api/projects/${id}/stages`, {
@@ -237,36 +310,175 @@ export default function ProjectDetailPage() {
           {project.stages.length === 0 ? (
             <p className="text-sm text-[var(--muted-foreground)]">Este proyecto no tiene etapas configuradas.</p>
           ) : (
-            <div className="space-y-2.5">
-              {project.stages.map((stage) => (
-                <div key={stage.id} className="flex items-center justify-between py-2 border-b border-[var(--border)] last:border-0">
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={() => handleStageToggle(stage.id, !stage.completed)}
-                      className={cn(
-                        "w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all",
-                        stage.completed
-                          ? "border-green-500 bg-green-500 text-white"
-                          : "border-[var(--border)] hover:border-[var(--primary)]"
-                      )}
-                    >
-                      {stage.completed && (
-                        <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      )}
-                    </button>
-                    <span className={cn("text-sm", stage.completed && "line-through text-[var(--muted-foreground)]")}>
-                      {stage.name}
-                    </span>
+            <div className="space-y-3">
+              {project.stages.map((stage) => {
+                const isExpanded = expandedComments.has(stage.id);
+                const commentCount = stage.comments.length;
+                const pending = commentText[stage.id] ?? "";
+                const pendingFile = commentFile[stage.id] ?? null;
+                const isSending = commentSubmitting[stage.id] ?? false;
+                const hasInput = pending.trim() !== "" || pendingFile !== null;
+
+                return (
+                  <div key={stage.id} className="border border-[var(--border)] rounded-xl overflow-hidden">
+                    {/* Stage row */}
+                    <div className="flex items-center justify-between px-4 py-3 bg-[var(--secondary)]/30">
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() => handleStageToggle(stage.id, !stage.completed)}
+                          className={cn(
+                            "w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all shrink-0",
+                            stage.completed
+                              ? "border-green-500 bg-green-500 text-white"
+                              : "border-[var(--border)] hover:border-[var(--primary)]"
+                          )}
+                        >
+                          {stage.completed && (
+                            <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                          )}
+                        </button>
+                        <span className={cn("text-sm font-medium", stage.completed && "line-through text-[var(--muted-foreground)]")}>
+                          {stage.name}
+                        </span>
+                        {stage.completed && stage.completedBy && (
+                          <span className="text-[11px] text-[var(--muted-foreground)]">
+                            · {stage.completedBy.name} · {formatDate(stage.completedAt!)}
+                          </span>
+                        )}
+                      </div>
+                      {/* Comments toggle */}
+                      <button
+                        onClick={() => toggleComments(stage.id)}
+                        className="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors shrink-0"
+                      >
+                        {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                        <span>Comentarios</span>
+                        {commentCount > 0 && (
+                          <span className="bg-[var(--primary)]/10 text-[var(--primary)] text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
+                            {commentCount}
+                          </span>
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Comments section */}
+                    {isExpanded && (
+                      <div className="px-4 py-3 space-y-3 border-t border-[var(--border)]">
+                        {/* Existing comments */}
+                        {commentCount === 0 && (
+                          <p className="text-xs text-[var(--muted-foreground)] italic">Sin comentarios aún.</p>
+                        )}
+                        {stage.comments.map((c) => (
+                          <div key={c.id} className="flex items-start gap-2.5 group">
+                            <div className="w-6 h-6 rounded-full bg-[var(--secondary)] flex items-center justify-center text-[10px] font-bold text-[var(--secondary-foreground)] shrink-0 mt-0.5">
+                              {c.user.name.charAt(0).toUpperCase()}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-baseline gap-2 flex-wrap">
+                                <span className="text-xs font-semibold text-[var(--foreground)]">{c.user.name}</span>
+                                <span className="text-[10px] text-[var(--muted-foreground)]">{formatDateTime(c.createdAt)}</span>
+                              </div>
+                              {c.content && (
+                                <p className="text-xs text-[var(--foreground)] mt-0.5 whitespace-pre-wrap">{c.content}</p>
+                              )}
+                              {/* File attachment */}
+                              {c.fileData && c.fileType && (
+                                c.fileType.startsWith("image/") ? (
+                                  <a
+                                    href={`data:${c.fileType};base64,${c.fileData}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mt-1.5 inline-block"
+                                  >
+                                    <img
+                                      src={`data:${c.fileType};base64,${c.fileData}`}
+                                      alt={c.fileName ?? "imagen"}
+                                      className="max-h-40 max-w-xs rounded-lg border border-[var(--border)] object-cover hover:opacity-90 transition-opacity"
+                                    />
+                                  </a>
+                                ) : (
+                                  <a
+                                    href={`data:${c.fileType};base64,${c.fileData}`}
+                                    download={c.fileName ?? "archivo"}
+                                    className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] hover:bg-[var(--secondary)]/80 transition-colors"
+                                  >
+                                    <FileText className="w-3.5 h-3.5 text-[var(--primary)]" />
+                                    <span className="text-xs text-[var(--foreground)] truncate max-w-[200px]">{c.fileName}</span>
+                                  </a>
+                                )
+                              )}
+                            </div>
+                            {/* Delete */}
+                            {(isAdmin || c.user.id === session?.user?.id) && (
+                              <button
+                                onClick={() => handleDeleteComment(stage.id, c.id)}
+                                className="opacity-0 group-hover:opacity-100 shrink-0 w-6 h-6 rounded flex items-center justify-center text-[var(--muted-foreground)] hover:text-red-500 hover:bg-red-50 transition-all"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+
+                        {/* Add comment form */}
+                        <div className="pt-1 border-t border-[var(--border)] space-y-2">
+                          <textarea
+                            value={pending}
+                            onChange={(e) => setCommentText((p) => ({ ...p, [stage.id]: e.target.value }))}
+                            onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleAddComment(stage.id); }}
+                            placeholder="Escribe un comentario…"
+                            rows={2}
+                            className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent transition-all resize-none"
+                          />
+                          {/* File preview */}
+                          {pendingFile && (
+                            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)]">
+                              {pendingFile.type.startsWith("image/") ? (
+                                <ImageIcon className="w-3.5 h-3.5 text-[var(--primary)] shrink-0" />
+                              ) : (
+                                <FileText className="w-3.5 h-3.5 text-[var(--primary)] shrink-0" />
+                              )}
+                              <span className="text-xs text-[var(--foreground)] truncate flex-1">{pendingFile.name}</span>
+                              <button
+                                onClick={() => setCommentFile((p) => ({ ...p, [stage.id]: null }))}
+                                className="text-[var(--muted-foreground)] hover:text-red-500 transition-colors shrink-0"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          )}
+                          {commentError[stage.id] && (
+                            <p className="text-xs text-red-600">{commentError[stage.id]}</p>
+                          )}
+                          <div className="flex items-center gap-2">
+                            {/* Attach file */}
+                            <label className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] cursor-pointer hover:bg-[var(--secondary)] transition-colors">
+                              <Paperclip className="w-3.5 h-3.5 text-[var(--muted-foreground)]" />
+                              <span className="text-xs text-[var(--muted-foreground)]">Adjuntar</span>
+                              <input
+                                type="file"
+                                accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
+                                className="hidden"
+                                onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileSelect(stage.id, f); e.target.value = ""; }}
+                              />
+                            </label>
+                            <button
+                              onClick={() => handleAddComment(stage.id)}
+                              disabled={!hasInput || isSending}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--primary)] text-white text-xs font-medium hover:opacity-90 transition-opacity disabled:opacity-50 ml-auto"
+                            >
+                              <Send className="w-3 h-3" />
+                              {isSending ? "Enviando…" : "Enviar"}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  {stage.completed && stage.completedBy && (
-                    <p className="text-[11px] text-[var(--muted-foreground)]">
-                      {stage.completedBy.name} · {formatDate(stage.completedAt!)}
-                    </p>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
